@@ -1,1 +1,26 @@
-[]
+{
+    "patients": {
+        "68d38b114c20fbbaf48dcb13": {
+            "name": "Sam",
+            "age": 29,
+            "gender": "Female",
+            "email": "sam@example.com",
+            "phone": "+91-1234567890",
+            "address": "123, MG Road, Bangalore",
+            "created_at": "2025-09-24T06:09:21.258000",
+            "updated_at": "2025-09-24T06:09:21.258000",
+            "id": "68d38b114c20fbbaf48dcb13"
+        },
+        "68d3c2ee4c20fbbaf48dcb1a": {
+            "name": "Mubeen",
+            "age": 35,
+            "gender": "Male",
+            "email": "Mubeen@example.com",
+            "phone": "+91-1234567890",
+            "address": "123, MG Road, Bangalore",
+            "created_at": "2025-09-24T10:07:42.095000",
+            "updated_at": "2025-09-24T10:07:42.095000",
+            "id": "68d3c2ee4c20fbbaf48dcb1a"
+        }
+    }
+}

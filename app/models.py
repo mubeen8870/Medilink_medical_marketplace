@@ -17,7 +17,7 @@ class PatientCreate(BaseModel):
 
 class PatientUpdate(BaseModel):
     first_name: Optional[str] = None
-    last_name: Optional[str] = None
+    last_name: Optional[str] = None   
     age: Optional[int] = None
     phone: Optional[str] = None
     notes: Optional[str] = None
@@ -25,3 +25,9 @@ class PatientUpdate(BaseModel):
 class Patient(MongoModel, PatientCreate):
     created_at: datetime
     updated_at: datetime
+
+
+class Doctor(BaseModel):
+    id: Optional[str]
+    name: str
+    specialization: str

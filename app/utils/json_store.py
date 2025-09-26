@@ -1,41 +1,55 @@
-import os, json, asyncio
-from typing import Dict, Any
-from ..config import settings
+import json
+import os
+import asyncio
+from datetime import datetime
 
 class JsonStore:
-    """
-    Very simple JSON store that mirrors Mongo documents into
-    data/{collection}.json as a dict: {id: document}
-    """
-    def __init__(self) -> None:
-        self.data_dir = settings.JSON_DATA_DIR
-        os.makedirs(self.data_dir, exist_ok=True)
+    def __init__(self, file_path: str = "data.json"):
+        self.file_path = file_path
+        parent = os.path.dirname(file_path)
+        if parent and not os.path.exists(parent):
+            os.makedirs(parent, exist_ok=True)
+        if not os.path.exists(file_path):
+            with open(file_path, "w", encoding="utf-8") as f:
+                f.write("{}")
 
-    def _path(self, key: str) -> str:
-        return os.path.join(self.data_dir, f"{key}.json")
 
-    async def _read(self, key: str) -> Dict[str, Any]:
-        path = self._path(key)
-        if not os.path.exists(path):
+    async def upsert(self, key: str, id: str, value: dict):
+        data = await self._read()
+        if not isinstance(data, dict):
+            data = {}
+        if key not in data:
+            data[key] = {}
+        data[key][id] = value
+        await self._write(data)
+
+    async def delete(self, key: str, id: str):
+        data = await self._read()
+        if key in data and id in data[key]:
+            del data[key][id]
+        await self._write(data)
+
+    async def _read(self) -> dict:
+        if not os.path.exists(self.file_path):
             return {}
-        try:
-            with open(path, "r", encoding="utf-8") as f:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self._read_sync)
+
+    def _read_sync(self) -> dict:
+        with open(self.file_path, "r") as f:
+            try:
                 return json.load(f)
-        except json.JSONDecodeError:
-            return {}
+            except json.JSONDecodeError:
+                return {}
 
-    async def _write(self, key: str, data: Dict[str, Any]) -> None:
-        path = self._path(key)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2, default=str)
+    async def _write(self, data: dict):
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self._write_sync, data)
 
-    async def upsert(self, key: str, id: str, doc: Dict[str, Any]) -> None:
-        data = await self._read(key)
-        data[id] = doc
-        await self._write(key, data)
-
-    async def delete(self, key: str, id: str) -> None:
-        data = await self._read(key)
-        if id in data:
-            del data[id]
-            await self._write(key, data)
+    def _write_sync(self, data: dict):
+        def default(o):
+            if isinstance(o, datetime):
+                return o.isoformat()
+            return str(o)
+        with open(self.file_path, "w") as f:
+            json.dump(data, f, indent=4, default=default)

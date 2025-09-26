@@ -1,0 +1,49 @@
+{
+    "doctors": {
+        "68d37f434c20fbbaf48dcb10": {
+            "name": "Dr. Nikhil",
+            "specialization": "General Doctor",
+            "email": "Nikhil@example.com",
+            "phone": "+91-123456789",
+            "created_at": "2025-09-24T05:18:59.452000",
+            "updated_at": "2025-09-24T05:18:59.452000",
+            "id": "68d37f434c20fbbaf48dcb10"
+        },
+        "68d38a554c20fbbaf48dcb11": {
+            "name": "Dr. Vamsi",
+            "specialization": "Cardiologist",
+            "email": "vamsi@example.com",
+            "phone": "+91-9876543210",
+            "created_at": "2025-09-24T06:06:13.292000",
+            "updated_at": "2025-09-24T06:06:13.292000",
+            "id": "68d38a554c20fbbaf48dcb11"
+        },
+        "68d3973a4c20fbbaf48dcb14": {
+            "name": "Dr. pawan",
+            "specialization": "Neurologist",
+            "email": "pawan@example.com",
+            "phone": "+91-1234567890",
+            "created_at": "2025-09-24T07:01:14.458000",
+            "updated_at": "2025-09-24T07:01:14.458000",
+            "id": "68d3973a4c20fbbaf48dcb14"
+        },
+        "68d3976f4c20fbbaf48dcb15": {
+            "name": "Dr. Mubeen",
+            "specialization": "Physcology",
+            "email": "Mubeen@example.com",
+            "phone": "+91-1234567890",
+            "created_at": "2025-09-24T07:02:07.746000",
+            "updated_at": "2025-09-24T07:02:07.746000",
+            "id": "68d3976f4c20fbbaf48dcb15"
+        },
+        "68d398244c20fbbaf48dcb16": {
+            "name": "Dr. sai",
+            "specialization": "Dermatology",
+            "email": "Sai@example.com",
+            "phone": "+91-1234567890",
+            "created_at": "2025-09-24T07:05:08.247000",
+            "updated_at": "2025-09-24T07:05:08.247000",
+            "id": "68d398244c20fbbaf48dcb16"
+        }
+    }
+}

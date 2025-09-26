@@ -1,105 +1,51 @@
 from fastapi import APIRouter, HTTPException
-from bson import ObjectId
-from app.db import get_db
-import json
-import os
+from typing import List
+from ..repositories.base import BaseRepository
+from ..config import settings
+from ..utils.json_store import JsonStore
+from motor.motor_asyncio import AsyncIOMotorClient
+from app.schemas.medicine import MedicineBase  # 👈 import schema
 
-router = APIRouter(
-    prefix="/api/medicines",
-    tags=["medicines"]
-)
+router = APIRouter(prefix="/medicines", tags=["Medicines"])
 
-DATA_FILE = os.path.join(os.path.dirname(__file__), "..", "data.json")
+# MongoDB client
+client = AsyncIOMotorClient(settings.MONGO_URL)
+db = client[settings.DB_NAME]
 
+# JSON store
+json_store = JsonStore("data/medicines.json")
 
-# ---------------------------
-# Helper function for JSON save
-# ---------------------------
-def save_to_json(new_medicine):
-    try:
-        if os.path.exists(DATA_FILE):
-            with open(DATA_FILE, "r") as f:
-                data = json.load(f)
-        else:
-            data = {"medicines": []}
-
-        if "medicines" not in data:
-            data["medicines"] = []
-
-        data["medicines"].append(new_medicine)
-
-        with open(DATA_FILE, "w") as f:
-            json.dump(data, f, indent=4)
-    except Exception as e:
-        print(f"Error saving to JSON: {e}")
+# Repository
+medicine_repo = BaseRepository(db, "medicines", json_store)
 
 
-# ---------------------------
-# CREATE Medicine
-# ---------------------------
-@router.post("/")
-async def create_medicine(medicine: dict):
-    db = get_db()
-    result = await db["medicines"].insert_one(medicine)
-
-    medicine["_id"] = str(result.inserted_id)
-    save_to_json(medicine)
-
-    return medicine
+@router.post("/", response_model=dict)
+async def create_medicine(payload: MedicineBase):
+    return await medicine_repo.create(payload.dict())
 
 
-# ---------------------------
-# READ All Medicines
-# ---------------------------
-@router.get("/")
-async def get_medicines():
-    db = get_db()
-    medicines = []
-    async for medicine in db["medicines"].find():
-        medicine["_id"] = str(medicine["_id"])
-        medicines.append(medicine)
-    return medicines
-
-
-# ---------------------------
-# READ One Medicine
-# ---------------------------
-@router.get("/{medicine_id}")
-async def get_medicine(medicine_id: str):
-    db = get_db()
-    medicine = await db["medicines"].find_one({"_id": ObjectId(medicine_id)})
+@router.get("/{id}", response_model=dict)
+async def get_medicine(id: str):
+    medicine = await medicine_repo.get(id)
     if not medicine:
         raise HTTPException(status_code=404, detail="Medicine not found")
-    medicine["_id"] = str(medicine["_id"])
     return medicine
 
 
-# ---------------------------
-# UPDATE Medicine
-# ---------------------------
-@router.put("/{medicine_id}")
-async def update_medicine(medicine_id: str, update_data: dict):
-    db = get_db()
-    result = await db["medicines"].update_one(
-        {"_id": ObjectId(medicine_id)},
-        {"$set": update_data}
-    )
-    if result.matched_count == 0:
+@router.get("/", response_model=List[dict])
+async def list_medicines(skip: int = 0, limit: int = 50):
+    return await medicine_repo.list(skip, limit)
+
+
+@router.put("/{id}", response_model=dict)
+async def update_medicine(id: str, payload: MedicineBase):
+    medicine = await medicine_repo.update(id, payload.dict())
+    if not medicine:
         raise HTTPException(status_code=404, detail="Medicine not found")
-
-    updated_medicine = await db["medicines"].find_one({"_id": ObjectId(medicine_id)})
-    updated_medicine["_id"] = str(updated_medicine["_id"])
-    return updated_medicine
+    return medicine
 
 
-# ---------------------------
-# DELETE Medicine
-# ---------------------------
-@router.delete("/{medicine_id}")
-async def delete_medicine(medicine_id: str):
-    db = get_db()
-    result = await db["medicines"].delete_one({"_id": ObjectId(medicine_id)})
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Medicine not found")
-
-    return {"message": "Medicine deleted successfully"}
+@router.delete("/{id}", response_model=dict)
+async def delete_medicine(id: str):
+    result = await medicine_repo.delete(id)
+    return {"deleted": "Medicine deleted successfully"}

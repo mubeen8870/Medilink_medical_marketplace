@@ -1,102 +1,51 @@
 from fastapi import APIRouter, HTTPException
-from bson import ObjectId
-from app.db import get_db
-import json
-import os
+from typing import List
+from ..repositories.base import BaseRepository
+from ..config import settings
+from ..utils.json_store import JsonStore
+from motor.motor_asyncio import AsyncIOMotorClient
+from app.schemas.patient import PatientBase  # 👈 import schema
 
-router = APIRouter(
-    prefix="/api/patients",
-    tags=["patients"]
-)
+router = APIRouter(prefix="/patients", tags=["Patients"])
 
-DATA_FILE = os.path.join(os.path.dirname(__file__), "..", "data.json")
+# MongoDB client
+client = AsyncIOMotorClient(settings.MONGO_URL)
+db = client[settings.DB_NAME]
 
+# JSON store
+json_store = JsonStore("data/patients.json")
 
-# ---------------------------
-# Helper function for JSON save
-# ---------------------------
-def save_to_json(new_patient):
-    try:
-        if os.path.exists(DATA_FILE):
-            with open(DATA_FILE, "r") as f:
-                data = json.load(f)
-        else:
-            data = {"patients": []}
-
-        data["patients"].append(new_patient)
-
-        with open(DATA_FILE, "w") as f:
-            json.dump(data, f, indent=4)
-    except Exception as e:
-        print(f"Error saving to JSON: {e}")
+# Repository
+patient_repo = BaseRepository(db, "patients", json_store)
 
 
-# ---------------------------
-# CREATE Patient
-# ---------------------------
-@router.post("/")
-async def create_patient(patient: dict):
-    db = get_db()
-    result = await db["patients"].insert_one(patient)
-
-    patient["_id"] = str(result.inserted_id)
-    save_to_json(patient)
-
-    return patient
+@router.post("/", response_model=dict)
+async def create_patient(payload: PatientBase):
+    return await patient_repo.create(payload.dict())
 
 
-# ---------------------------
-# READ All Patients
-# ---------------------------
-@router.get("/")
-async def get_patients():
-    db = get_db()
-    patients = []
-    async for patient in db["patients"].find():
-        patient["_id"] = str(patient["_id"])
-        patients.append(patient)
-    return patients
-
-
-# ---------------------------
-# READ One Patient
-# ---------------------------
-@router.get("/{patient_id}")
-async def get_patient(patient_id: str):
-    db = get_db()
-    patient = await db["patients"].find_one({"_id": ObjectId(patient_id)})
+@router.get("/{id}", response_model=dict)
+async def get_patient(id: str):
+    patient = await patient_repo.get(id)
     if not patient:
         raise HTTPException(status_code=404, detail="Patient not found")
-    patient["_id"] = str(patient["_id"])
     return patient
 
 
-# ---------------------------
-# UPDATE Patient
-# ---------------------------
-@router.put("/{patient_id}")
-async def update_patient(patient_id: str, update_data: dict):
-    db = get_db()
-    result = await db["patients"].update_one(
-        {"_id": ObjectId(patient_id)},
-        {"$set": update_data}
-    )
-    if result.matched_count == 0:
+@router.get("/", response_model=List[dict])
+async def list_patients(skip: int = 0, limit: int = 50):
+    return await patient_repo.list(skip, limit)
+
+
+@router.put("/{id}", response_model=dict)
+async def update_patient(id: str, payload: PatientBase):
+    patient = await patient_repo.update(id, payload.dict())
+    if not patient:
         raise HTTPException(status_code=404, detail="Patient not found")
-
-    updated_patient = await db["patients"].find_one({"_id": ObjectId(patient_id)})
-    updated_patient["_id"] = str(updated_patient["_id"])
-    return updated_patient
+    return patient
 
 
-# ---------------------------
-# DELETE Patient
-# ---------------------------
-@router.delete("/{patient_id}")
-async def delete_patient(patient_id: str):
-    db = get_db()
-    result = await db["patients"].delete_one({"_id": ObjectId(patient_id)})
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Patient not found")
-
-    return {"message": "Patient deleted successfully"}
+@router.delete("/{id}", response_model=dict)
+async def delete_patient(id: str):
+    result = await patient_repo.delete(id)
+    return {"deleted": "Patient deleted successfully"}
